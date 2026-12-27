@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 import tempfile
 import json
 from pathlib import Path
@@ -104,6 +105,7 @@ class AssistantTests(unittest.TestCase):
     def setUp(self):
         self.c=Chunk("paper.pdf",5,1,"SS2D scans in four directions.")
 
+    @patch.dict("os.environ", OPENAI_BASE_URL="")
     def test_retrieval_only(self):
         out=answer_question("what is SS2D?",[self.c])
         self.assertFalse(out.generated)
@@ -127,6 +129,7 @@ class AssistantTests(unittest.TestCase):
         out=answer_question("unknown",[])
         self.assertTrue(out.insufficient)
 
+    @patch.dict("os.environ", OPENAI_BASE_URL="")
     def test_mock_generation(self):
         class Completion:
             def create(self,**kwargs):

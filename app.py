@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 from geovision.vision import demo_result, load_example, load_model, predict, CLASSES, PALETTE
 from geovision.retrieval import read_documents, Retriever
-from geovision.assistant import answer_question
+from geovision.assistant import answer_question, image_answer, is_local_ollama
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
@@ -36,10 +36,18 @@ with st.sidebar:
                            format_func=lambda x: "Offline (TF-IDF)" if x=="offline" else "Sentence Transformers + FAISS")
     search_mode = st.radio("Retrieval strategy", ["hybrid","vector","bm25"], format_func=str.title)
     k = st.slider("Passages", 1, 10, 5)
-    key = st.text_input("OpenAI API key (optional)", type="password", help="Or use OPENAI_API_KEY in your local .env file.") or os.getenv("OPENAI_API_KEY")
-    llm_model = os.getenv("OPENAI_MODEL","gpt-4.1-mini")
-    st.caption(f"Answer generation: {llm_model if key else 'off · retrieval only'}")
-    st.caption("With a key, the question, statistics and retrieved text go to OpenAI; the image is not sent.")
+    local_ollama = is_local_ollama()
+    if local_ollama:
+        key = "ollama"
+        llm_model = os.getenv("OPENAI_MODEL") or "qwen2.5:3b"
+        st.success(f"Local Ollama · {llm_model}")
+        st.caption("Answer generation: local model · no paid API key required.")
+        st.caption("Question, retrieved text and selected statistics stay on your local Ollama server. The image is not sent.")
+    else:
+        key = st.text_input("OpenAI API key (optional)", type="password", help="Or use OPENAI_API_KEY in your local .env file.") or os.getenv("OPENAI_API_KEY")
+        llm_model = os.getenv("OPENAI_MODEL","gpt-4.1-mini")
+        st.caption(f"Answer generation: {llm_model if key else 'off · retrieval only'}")
+        st.caption("With a key, the question, statistics and retrieved text go to the configured API provider; the image is not sent.")
     st.divider()
     papers = sorted((ROOT/"knowledge").glob("*.pdf"))
     st.caption(f"Knowledge base: {len(papers)} PDF(s)")
@@ -143,36 +151,45 @@ with ask_tab:
         try:
             with st.spinner("Retrieving evidence…"):
                 started=time.perf_counter()
-                index=get_index(backend, signature(papers))
-                chunks=index.search(question, mode=search_mode,k=k)
-                retrieval_ms=(time.perf_counter()-started)*1000
                 stats = seg.evidence() if seg and include_image else None
-                response=answer_question(question,chunks,stats,api_key=key,model=llm_model)
+                response = image_answer(question, stats)
+                chunks = []
+                retrieval_ms = None
+                if response is None:
+                    index = get_index(backend, signature(papers))
+                    chunks = index.search(question, mode=search_mode, k=k)
+                    retrieval_ms = (time.perf_counter() - started) * 1000
+                    response = answer_question(question, chunks, stats, api_key=key, model=llm_model)
                 st.session_state.answer=(question,response,chunks,retrieval_ms,stats,backend,search_mode)
         except Exception as exc:
             st.error(f"Couldn't complete the question: {exc}")
     if saved:=st.session_state.get("answer"):
         old_q,response,chunks,ms,stats,used_backend,used_mode=saved
         st.markdown("**Question:** " + old_q)
-        st.caption(f"{used_backend.title()} · {used_mode.title()} · {len(chunks)} passages · {ms:.0f} ms (includes cold indexing if applicable)")
+        if ms is not None:
+            st.caption(f"{used_backend.title()} · {used_mode.title()} · {len(chunks)} passages · {ms:.0f} ms (includes cold indexing if applicable)")
         if response.insufficient:
             st.warning(response.text)
         else:
             st.markdown(response.text)
-        if response.references:
+        uses_image = stats and "[M]" in response.text
+        if uses_image or (response.generated and response.references):
             st.markdown("**Sources referenced**")
+            if uses_image:
+                st.write("[M] Image class statistics", stats.get("source", ""))
             for ref, chunk in response.references:
                 st.write(f"[{ref}] {chunk.source}, PDF page {chunk.page}")
         if stats:
-            with st.expander("Image evidence [M] (sent to model if enabled)"):
+            with st.expander("Image evidence [M]"):
                 st.json(stats)
-        st.subheader("Retrieved passages")
-        for i,chunk in enumerate(chunks,1):
-            with st.expander(f"[S{i}] {chunk.source} · PDF page {chunk.page} · chunk {chunk.number}"):
-                st.write(chunk.text)
-        if not chunks:
-            st.info("No passages matched this query. Rephrase or add relevant PDFs.")
-        st.caption("Citation IDs are checked automatically; claim-level support still needs human verification.")
+        if ms is not None:
+            st.subheader("Retrieved passages")
+            for i,chunk in enumerate(chunks,1):
+                with st.expander(f"[S{i}] {chunk.source} · PDF page {chunk.page} · chunk {chunk.number}"):
+                    st.write(chunk.text)
+            if not chunks:
+                st.info("No passages matched this query. Rephrase or add relevant PDFs.")
+            st.caption("Citation IDs are checked automatically; claim-level support still needs human verification.")
 
 with metrics_tab:
     st.subheader("New CNV-MUNet training run")
