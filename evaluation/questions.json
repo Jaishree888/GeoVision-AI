@@ -1,0 +1,12 @@
+[
+  {"question":"What are the reported LoveDA and ISPRS Potsdam mIoU results?", "pages":[1,3,8,13], "reference":"55.22% on LoveDA and 84.33% on Potsdam."},
+  {"question":"How does the CNN-to-Mamba feature alignment bridge convert channel dimensions into tokens?", "pages":[5], "reference":"Depthwise and pointwise convolution, normalization, flattening and layer normalization."},
+  {"question":"What are the four scan directions in the SS2D operator?", "pages":[5], "reference":"Right, left, down and up."},
+  {"question":"Why use windowed SS2D at shallow scales and full SS2D at deeper scales?", "pages":[6], "reference":"Windowing manages high-resolution token counts; deeper maps have fewer tokens and support global context."},
+  {"question":"Which three loss components are combined during training?", "pages":[7], "reference":"Cross-entropy, Dice and focal loss."},
+  {"question":"What is the LoveDA training and validation dataset size?", "pages":[7], "reference":"2,522 training and 1,669 validation images."},
+  {"question":"How were LoveDA inputs resized and normalized during preprocessing?", "pages":[8], "reference":"512 x 512, ImageNet channel means and standard deviations."},
+  {"question":"When was the best LoveDA checkpoint saved and what is the inference latency?", "pages":[8], "reference":"Epoch 10; 152.3 ms/image at batch size 1, as reported."},
+  {"question":"What type of confusion occurs between vegetation and trees in the Potsdam results?", "pages":[12], "reference":"Minor confusion between low vegetation and trees."},
+  {"question":"What future work is described concerning component ablation?", "pages":[13], "reference":"Controlled per-component ablation remains future work."}
+]

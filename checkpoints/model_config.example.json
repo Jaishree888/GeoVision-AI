@@ -1,0 +1,11 @@
+{
+  "backbone": "convnext_tiny",
+  "num_classes": 7,
+  "embed_dim": 96,
+  "depths": [2, 3, 4, 2],
+  "d_state": 12,
+  "d_conv": 4,
+  "expand": 2,
+  "window_size": 8,
+  "dropout": 0.2
+}

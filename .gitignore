@@ -1,0 +1,12 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+checkpoints/*.pth
+checkpoints/*.pt
+checkpoints/model_config.json
+knowledge/*.pdf
+outputs/
+
+examples/

@@ -1,0 +1,27 @@
+{
+  "backend": "offline",
+  "k": 5,
+  "queries": 10,
+  "index_build_ms": 2494.71,
+  "results": {
+    "vector": {
+      "hit_rate": 1,
+      "page_recall": 0.95,
+      "mrr": 0.8033,
+      "mean_latency_ms": 0.946
+    },
+    "bm25": {
+      "hit_rate": 1,
+      "page_recall": 0.95,
+      "mrr": 0.8083,
+      "mean_latency_ms": 0.313
+    },
+    "hybrid": {
+      "hit_rate": 1,
+      "page_recall": 0.95,
+      "mrr": 0.82,
+      "mean_latency_ms": 0.959
+    }
+  },
+  "note": "Small hand-labeled retrieval-only benchmark; page recall uses unique PDF pages, MRR uses chunk rank. Not generation faithfulness or segmentation accuracy."
+}

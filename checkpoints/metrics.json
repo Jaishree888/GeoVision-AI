@@ -1,0 +1,79 @@
+{
+  "model_config": {
+    "backbone": "convnext_tiny",
+    "num_classes": 7,
+    "embed_dim": 96,
+    "depths": [
+      2,
+      3,
+      4,
+      2
+    ],
+    "d_state": 12,
+    "d_conv": 4,
+    "expand": 2,
+    "window_size": 8,
+    "dropout": 0.2
+  },
+  "label_encoding": "official",
+  "image_size": 512,
+  "validation": "entire validation split, no TTA, ignore void pixels",
+  "best_epoch": 3,
+  "best_miou": 0.49817712891801397,
+  "epochs": [
+    {
+      "epoch": 1,
+      "train_loss": 1.380179905352566,
+      "val_loss": 0.78446472298249,
+      "train_miou": 0.30510572141824505,
+      "val_miou": 0.3965927351462622,
+      "val_accuracy": 0.5900058731676258,
+      "val_iou_per_class": {
+        "background": 0.35998127558848714,
+        "building": 0.4595401841952835,
+        "road": 0.4248491243722272,
+        "water": 0.565060970873261,
+        "barren": 0.13791789422656922,
+        "forest": 0.3006773731976516,
+        "agricultural": 0.5281223235703556
+      },
+      "seconds": 737.9
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.026712560492976,
+      "val_loss": 0.6796277229695923,
+      "train_miou": 0.45082526893420855,
+      "val_miou": 0.46317976638237524,
+      "val_accuracy": 0.6374232426221687,
+      "val_iou_per_class": {
+        "background": 0.3684620213108597,
+        "building": 0.5568423963078709,
+        "road": 0.5075711048663095,
+        "water": 0.5849311488746706,
+        "barren": 0.28899111854215176,
+        "forest": 0.38116016964368776,
+        "agricultural": 0.5543004051310763
+      },
+      "seconds": 699.0
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.8926777411887421,
+      "val_loss": 0.6514806788684795,
+      "train_miou": 0.5146272883471344,
+      "val_miou": 0.49817712891801397,
+      "val_accuracy": 0.6931270631369193,
+      "val_iou_per_class": {
+        "background": 0.5042779947685877,
+        "building": 0.5898251537469391,
+        "road": 0.5274240939000169,
+        "water": 0.675870199221581,
+        "barren": 0.20924164206934864,
+        "forest": 0.40129317076194937,
+        "agricultural": 0.579307647957675
+      },
+      "seconds": 691.8
+    }
+  ]
+}
