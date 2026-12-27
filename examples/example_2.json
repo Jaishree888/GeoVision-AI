@@ -1,0 +1,10 @@
+{
+  "source_image": "4070.png",
+  "checkpoint": "best_model.pth",
+  "best_validation_miou": 0.49817712891801397,
+  "image_shape": [
+    512,
+    512
+  ],
+  "confidence": "uncalibrated max-softmax probability"
+}

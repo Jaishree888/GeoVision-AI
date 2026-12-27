@@ -34,7 +34,7 @@ Instead of stopping at a segmentation mask, GeoVision AI enables users to explor
 | Precomputed or CUDA-based inference | Reciprocal rank fusion | Confidence maps and CSV export |
 | Multi-scale feature extraction | Optional LLM-generated explanations | Training and retrieval evaluation |
 
-> **Try it without a GPU or API key.** The public source supports a synthetic image-analysis demo and local text retrieval from PDFs you provide. Real saved predictions, trained weights and the research PDF are separate private assets.
+> **Try it without a GPU or API key.** The CPU demo opens with real saved predictions and searches the included paper.
 
 ---
 
@@ -54,7 +54,7 @@ flowchart TD
     Q --> G
     G --> L["Optional LLM generation"]
     L --> V["Citation-ID validation"]
-    G -->|"No API key"| O["Retrieval-only result"]
+    G -->|"Generation disabled"| O["Retrieval-only result"]
     C --> U["Streamlit dashboard"]
     D --> U
     V --> U
@@ -252,149 +252,65 @@ This small, retrieval-only benchmark is a smoke test, not statistical evidence o
 
 ---
 
-## 🖥️ Application modes
-
-| Mode | GPU required? | What to expect |
-| :--- | :---: | :--- |
-| **Synthetic demo** | No | Explore the dashboard with explicitly synthetic data. No trained model is used. |
-| **Saved CNV-MUNet predictions** | No | Inspect actual precomputed LoveDA validation predictions when the private example bundles are supplied. |
-| **Real LoveDA checkpoint** | Yes | Upload an RGB image for new inference using the compatible trained checkpoint and CUDA environment. |
-
-The dashboard includes image analysis, a question-and-answer workspace and model evaluation.
-
-Example questions to try with an appropriate research PDF:
-
-- How does the CNN-to-Mamba bridge work?
-- Why does CNV-MUNet use windowed SS2D at higher resolutions?
-- What are the reported LoveDA and Potsdam results?
-- Which predicted land-cover class occupies the largest pixel proportion in the selected image?
-
----
-
 ## 🚀 Quick start
 
-### 1 · Clone and install
+For Streamlit Community Cloud, select the branch containing the nine authorized files, choose `app.py` and Python 3.12, and leave secrets and provider variables unset. The root `requirements.txt` supplies the CPU dependencies.
 
-Use **Python 3.11 or 3.12** and [uv](https://docs.astral.sh/uv/).
-
-```bash
-git clone https://github.com/Jaishree888/GeoVision-AI.git
-cd GeoVision-AI
-uv venv --python 3.11
-uv pip install -r requirements.txt
-uv run --no-project streamlit run app.py
-```
-
-Open `http://localhost:8501` in your browser. On a fresh public clone, select **Synthetic demo** in the sidebar: the default saved-prediction mode needs locally supplied examples.
-
-### 2 · Enable document retrieval (no API key required)
-
-1. Create a `knowledge/` folder in the project root.
-2. Add a text-based PDF you have permission to use.
-3. Restart the app if necessary, select **Offline (TF-IDF)** and **Hybrid**, then ask a question in **Ask GeoVision**.
-
-Without an LLM key, the app retrieves and displays evidence rather than generating answers. No paid API is needed for this mode.
-
-### 3 · Optional: semantic embeddings
+To run the same demo locally in a clean environment, use
 
 ```bash
-uv pip install -r requirements-semantic.txt
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-Restart the app and choose **Sentence Transformers + FAISS**. The first run requires downloading the embedding model (`all-MiniLM-L6-v2`). If initialization fails, use the offline backend.
+### Public demo
 
-### 4 · Optional: generated answers
+Select one of four saved LoveDA validation images. Each NPZ bundle in `examples/` has matching JSON metadata. Explore masks, overlays and confidence maps or export class statistics as CSV. Pixel shares describe predictions, not surveyed area. Max-softmax scores are uncalibrated.
 
-Copy `.env.example` to `.env` and configure:
+- With image statistics enabled, ask “Which land-cover class occupies the largest predicted pixel percentage in this image?” Supported questions use deterministic calculations marked [M].
+- Ask “How does the CNN-to-Mamba bridge work?” to retrieve passages and page numbers from `knowledge/CNV-MUNet-paper.pdf`. Hybrid search combines TF-IDF and BM25.
+- The public demo has no uploads, live inference, semantic model downloads, key entry or LLM generation. It runs independently of FastAPI and Ollama.
+
+### Local Ollama
+
+Run Ollama locally, pull the model with `ollama pull qwen2.5:3b`, and put these settings in an untracked root `.env` file. Restart the app or API.
 
 ```dotenv
-OPENAI_API_KEY=your_own_api_key
-OPENAI_MODEL=gpt-4.1-mini
+OPENAI_BASE_URL=http://localhost:11434/v1
+OPENAI_MODEL=qwen2.5:3b
 ```
 
-Remote generation uses your API credits. Never commit your real key. With generation enabled, the question, retrieved text and selected statistics are sent to the configured provider; the image itself is not sent.
+The OpenAI SDK connects to local Ollama without a paid key. Generation uses the question, retrieved text and optional image statistics. The RGB image stays out of the prompt. Direct image calculations bypass generation. Cloud hosting cannot reach Ollama on a visitor’s computer.
 
-<details>
-<summary><b>⚙️ Enable actual trained-model inference</b></summary>
+A local `.env` file also exposes the synthetic demo, optional provider settings and advanced controls. Semantic retrieval requires `requirements-semantic.txt`. Live inference requires CUDA, `requirements-vision.txt` and trusted local weights at `checkpoints/best_model.pth`. Keep weights, credentials, private configuration and additional data out of Git.
 
-The Mamba architecture requires a compatible NVIDIA CUDA environment with the relevant custom kernels. Linux/WSL2 or the known-good Kaggle training environment is recommended; CPU-only Windows is suitable for the synthetic and saved-example modes instead.
-
-1. Supply the trusted LoveDA checkpoint at `checkpoints/best_model.pth`.
-2. Supply its matching `checkpoints/model_config.json`. Use the seven-class model configuration, not Potsdam weights.
-3. Install CUDA-compatible PyTorch and matching dependencies from the training environment:
-
-   ```bash
-   python -m pip install -r requirements-vision.txt
-   python -m pip install causal-conv1d --no-build-isolation
-   python -m pip install mamba-ssm --no-build-isolation
-   ```
-
-4. Launch Streamlit from that environment, select **Real LoveDA checkpoint**, upload an image and run segmentation.
-
-The checkpoint loading path uses strict state-dictionary matching and restricted weights-only loading. Only use trusted model artifacts. Live CUDA inference in the app has not yet been verified.
-
-To use saved predictions instead, place authorized matching `example_*.npz` and `example_*.json` bundles in `examples/`. This requires no GPU.
-
-</details>
-
----
-
-## 🗂️ Repository structure
-
-```text
-GeoVision-AI/
-├── app.py                       # Streamlit dashboard
-├── geovision/
-│   ├── model.py                 # CNV-MUNet model architecture
-│   ├── vision.py                # Inference, masks and statistics
-│   ├── retrieval.py             # PDF ingestion, search and rank fusion
-│   └── assistant.py             # Grounded answers and citation checks
-├── checkpoints/
-│   ├── metrics.json             # Measured training results
-│   └── model_config.example.json
-├── evaluation/
-│   ├── questions.json           # Hand-labeled retrieval queries
-│   ├── offline-results.json
-│   └── offline-per-question.csv
-├── tests/
-│   └── test_project.py
-├── evaluate.py                  # Retrieval benchmark
-├── evaluate_answers.py          # Optional answer review
-├── requirements.txt
-├── requirements-semantic.txt
-├── requirements-vision.txt
-└── .env.example
-```
-
-The public source excludes trained weights, private PDFs, real validation examples and credentials. These exclusions are intentional.
-
-## 🧪 Testing
+### Local FastAPI
 
 ```bash
-uv run --no-project python -m unittest discover -s tests -v
-uv run --no-project python evaluate.py --backend offline --k 5
+python -m pip install -r requirements-api.txt
+python -m uvicorn api:app --reload
 ```
 
-The full local suite passed **17 tests** with the original private assets available. Tests that require those assets and the original paper-specific retrieval benchmark need the matching local PDF and/or example bundles; they cannot all be reproduced from source alone. Optional semantic retrieval and live LLM generation are not verified end to end.
+Open [interactive API docs](http://127.0.0.1:8000/docs). The API uses offline search and supports local Ollama generation.
 
-## 🛠️ Technology stack
+| Method and path | Purpose |
+| --- | --- |
+| GET `/health` | Check service health |
+| GET `/examples` | List saved IDs |
+| GET `/examples/{id}` | Read a saved prediction and statistics |
+| POST `/ask` | Send JSON such as `{"question":"What is SS2D?","example_id":"example_1","mode":"hybrid","k":5}`. Only the question is required. |
+| POST `/segment` | Submit multipart `file` with optional query flag `tta=true`. Requires local weights and CUDA. |
 
-| Layer | Technologies |
-| :--- | :--- |
-| Deep learning | PyTorch, timm, ConvNeXt, Vision Mamba, CUDA |
-| Document processing | PyPDF, page-aware overlapping chunks |
-| Retrieval | scikit-learn, TF-IDF, BM25, Sentence Transformers, FAISS, RRF |
-| Generation | OpenAI SDK (optional) |
-| Interface & analysis | Streamlit, NumPy, Pandas, Pillow |
-| Training & development | Kaggle, Python, Git, uv |
+## Testing
 
-## 🎯 Scope & limitations
+**42 tests passed** on Python 3.12. With the API dependencies installed, run the suite and optional offline benchmark.
 
-- Segmentation predictions and pixel proportions are not verified geographic measurements.
-- Max-softmax confidence is **not calibrated accuracy**.
-- RAG provides evidence for explanations, not better segmentation performance.
-- Full checkpoint inference in the application, learned semantic search and live LLM generation still require end-to-end verification.
-- The project intentionally focuses on the research-to-app workflow rather than advanced GIS, deployment infrastructure or authentication.
+```bash
+python -m unittest discover -s tests -v
+python evaluate.py --backend offline --k 5
+```
+
+The tests use saved assets and mocks for external integrations. They do not establish live Ollama quality or verify GPU inference.
 
 ## 👩‍💻 Research & project credits
 
@@ -402,16 +318,8 @@ GeoVision AI is a portfolio application by **Jaishree Jaiswal**, building on the
 
 Research: *CNV-MUNet: A Hybrid Pretrained ConvNeXt and Vision Mamba Architecture for Aerial Semantic Segmentation.*
 
-The project uses the LoveDA dataset for its documented model training and validation. Research materials and data-derived artifacts are not redistributed in the public source unless authorized.
+### LoveDA attribution and terms
 
----
+Junjue Wang, Zhuo Zheng, Ailong Ma, Xiaoyan Lu and Yanfei Zhong. *LoveDA: A Remote Sensing Land-Cover Dataset for Domain Adaptive Semantic Segmentation*, NeurIPS 2021.
 
-<div align="center">
-
-**GeoVision AI**
-
-Bridging aerial semantic segmentation and evidence-grounded AI assistance.
-
-[GitHub repository](https://github.com/Jaishree888/GeoVision-AI)
-
-</div>
+LoveDA data and copyright belong to RSIDEA, Wuhan University. The [LoveDA license notice](https://github.com/Junjue-Wang/LoveDA#license) limits images and annotations to academic use and prohibits commercial use. [Google Earth usage terms](https://about.google/brand-resource-center/products-and-services/geo-guidelines/) also apply. Permission to share the four validation examples and CNV-MUNet paper grants no additional rights to the underlying material.

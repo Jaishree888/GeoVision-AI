@@ -31,23 +31,31 @@ def signature(paths):
 
 with st.sidebar:
     st.header("Workspace settings")
-    vision_mode = st.radio("Image analysis", ["Saved CNV-MUNet predictions","Real LoveDA checkpoint","Synthetic demo"], help="Saved predictions are real precomputed validation examples; live inference requires CUDA.")
-    backend = st.selectbox("Retrieval backend", ["offline","semantic"],
+    local_ollama = is_local_ollama()
+    local = local_ollama or (ROOT / ".env").is_file()
+    vision_mode = "Saved CNV-MUNet predictions"
+    backend = "offline"
+    if local:
+        vision_mode = st.radio("Image analysis", ["Saved CNV-MUNet predictions","Real LoveDA checkpoint","Synthetic demo"], help="Saved predictions are real precomputed validation examples; live inference requires CUDA.")
+        backend = st.selectbox("Retrieval backend", ["offline","semantic"],
                            format_func=lambda x: "Offline (TF-IDF)" if x=="offline" else "Sentence Transformers + FAISS")
     search_mode = st.radio("Retrieval strategy", ["hybrid","vector","bm25"], format_func=str.title)
     k = st.slider("Passages", 1, 10, 5)
-    local_ollama = is_local_ollama()
     if local_ollama:
         key = "ollama"
         llm_model = os.getenv("OPENAI_MODEL") or "qwen2.5:3b"
         st.success(f"Local Ollama · {llm_model}")
         st.caption("Answer generation: local model · no paid API key required.")
         st.caption("Question, retrieved text and selected statistics stay on your local Ollama server. The image is not sent.")
-    else:
+    elif local:
         key = st.text_input("OpenAI API key (optional)", type="password", help="Or use OPENAI_API_KEY in your local .env file.") or os.getenv("OPENAI_API_KEY")
         llm_model = os.getenv("OPENAI_MODEL","gpt-4.1-mini")
         st.caption(f"Answer generation: {llm_model if key else 'off · retrieval only'}")
         st.caption("With a key, the question, statistics and retrieved text go to the configured API provider; the image is not sent.")
+    else:
+        key = llm_model = None
+        st.info("Public demo · CPU · retrieval only")
+        st.caption("Search the paper with TF-IDF and BM25. Image answers use calculated pixel statistics. No LLM or live segmentation runs here.")
     st.divider()
     papers = sorted((ROOT/"knowledge").glob("*.pdf"))
     st.caption(f"Knowledge base: {len(papers)} PDF(s)")
@@ -65,6 +73,7 @@ seg_tab, ask_tab, metrics_tab = st.tabs(["Image analysis", "Ask GeoVision", "Mod
 with seg_tab:
     if vision_mode == "Saved CNV-MUNet predictions":
         st.success("Actual CNV-MUNet outputs — generated on Kaggle using the newly trained checkpoint. No live GPU inference is performed in this mode.")
+        st.caption("LoveDA · RSIDEA, Wuhan University · [Academic use only, commercial use prohibited](https://github.com/Junjue-Wang/LoveDA#license)")
         paths = sorted((ROOT/"examples").glob("example_*.npz"))
         if not paths:
             st.warning("No saved predictions available. Use another mode or add the prediction examples.")
@@ -122,7 +131,7 @@ with seg_tab:
         cols = st.columns(4)
         for col, img, caption in zip(cols, [seg.image,seg.color_mask(),seg.overlay(),seg.uncertainty_map()],
                                      ["Synthetic schematic" if seg.demo else "RGB input (512×512)","Class mask","Overlay","Confidence (dark = lower)"]):
-            col.image(img, caption=caption, use_container_width=True)
+            col.image(img, caption=caption, width="stretch")
         legend = "  ".join(f'<span style="display:inline-block;margin-right:14px"><span style="color:rgb({r},{g},{b});font-size:20px">■</span> {name}</span>'
                          for name,(r,g,b) in zip(CLASSES,PALETTE))
         st.markdown(legend, unsafe_allow_html=True)
@@ -134,7 +143,7 @@ with seg_tab:
             st.bar_chart(frame.set_index("class")["percent"])
         with r:
             st.subheader("Class statistics")
-            st.dataframe(frame, hide_index=True, use_container_width=True)
+            st.dataframe(frame, hide_index=True, width="stretch")
         st.download_button("Export class statistics (CSV)", frame.to_csv(index=False), file_name="class_statistics.csv", mime="text/csv")
     else:
         st.caption("An image is not required for document-only research questions.")
