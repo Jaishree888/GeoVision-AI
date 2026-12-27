@@ -13,6 +13,8 @@
 ![RAG](https://img.shields.io/badge/RAG-Hybrid%20Retrieval-7C3AED?style=for-the-badge)
 ![FAISS](https://img.shields.io/badge/FAISS-Optional%20Semantic%20Search-0891B2?style=for-the-badge)
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Open%20App-16A34A?style=for-the-badge&logo=streamlit&logoColor=white)](https://geovision-ai-jaishree.streamlit.app/)
+
 [**Overview**](#-overview) · [**Architecture**](#-system-architecture) · [**Results**](#-model-performance) · [**Get started**](#-quick-start) · [**Evaluation**](#-retrieval-evaluation)
 
 </div>
