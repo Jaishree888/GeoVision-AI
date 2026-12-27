@@ -45,7 +45,7 @@ class VisionTests(unittest.TestCase):
 
     def test_real_examples(self):
         metrics=json.loads((ROOT/"checkpoints/metrics.json").read_text())
-        self.assertEqual(load_config(ROOT/"checkpoints/model_config.json"),metrics["model_config"])
+        self.assertEqual(load_config(ROOT/"checkpoints/model_config.example.json"),metrics["model_config"])
         for p in sorted((ROOT/"examples").glob("*.npz")):
             example=load_example(p)
             self.assertFalse(example.demo)
