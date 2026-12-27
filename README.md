@@ -116,3 +116,15 @@ Keep weights, private PDFs, validation image arrays and API credentials out of g
 ## Verification status
 
 17 offline unit tests passed here, including real saved-example validation and invalid mask rejection. The uploaded ZIP passed its CRC check, and its checkpoint archive was inspected without unpickling. The supplied training report records best validation mIoU 49.82% and pixel accuracy 69.31% at epoch 3, no TTA. The four supplied predictions are actual exported validation outputs, not synthetic ones. TF-IDF, BM25 and fusion ran against the supplied PDF in the previous build. All Python sources compiled. Streamlit UI, learned embeddings/FAISS, live OpenAI generation and strict CUDA checkpoint loading/inference have not been run here because the corresponding dependencies, API key or GPU were unavailable. No claim of a fresh CUDA prediction or verified live LLM generation is made.
+
+## Public repository setup
+
+The trained CNV-MUNet checkpoint, research PDF and validation
+images are excluded from Git for size and data-sharing reasons.
+To run the full application, provide the authorized model
+checkpoint and configuration in checkpoints/, prediction
+examples in examples/, and relevant PDFs in knowledge/.
+
+Synthetic demonstration mode works without a checkpoint.
+The included evaluation metrics are from the actual
+three-epoch LoveDA training run, not synthetic results.
